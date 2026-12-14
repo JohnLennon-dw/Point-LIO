@@ -1,15 +1,12 @@
+#include "humble_io.hpp"
 // #ifndef PARAM_H
 // #define PARAM_H
 #pragma once
-#include <ros/ros.h>
 #include <Eigen/Eigen>
 #include <Eigen/Core>
 #include <cstring>
 #include "preprocess.h"
 #include "IMU_Processing.h"
-#include <sensor_msgs/NavSatFix.h>
-#include <livox_ros_driver/CustomMsg.h>
-#include <sensor_msgs/PointCloud2.h>
 #include <mutex>
 #include <omp.h>
 #include <math.h>
@@ -18,11 +15,8 @@
 #include <csignal>
 #include <unistd.h>
 #include <ivox/ivox3d.h>
-#include <Python.h>
 #include <condition_variable>
-#include <sensor_msgs/Imu.h>
 #include <pcl/common/transforms.h>
-#include <geometry_msgs/Vector3.h>
 
 // #define IVOX_NODE_TYPE_PHC
 
@@ -76,7 +70,7 @@ extern double time_update_last, time_current, time_predict_last_const, t_last;
 extern MeasureGroup Measures;
 
 extern ofstream fout_out, fout_imu_pbp;
-void readParameters(ros::NodeHandle &n);
+void readParameters(Configuration &n);
 void open_file();
 Eigen::Matrix<double, 3, 1> SO3ToEuler(const SO3 &orient);
 void reset_cov(Eigen::Matrix<double, 24, 24> & P_init);

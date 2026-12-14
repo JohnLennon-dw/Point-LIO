@@ -44,7 +44,7 @@ MeasureGroup Measures;
 
 ofstream fout_out, fout_imu_pbp;
 
-void readParameters(ros::NodeHandle &nh)
+void readParameters(Configuration &nh)
 {
   p_pre.reset(new Preprocess());
   p_imu.reset(new ImuProcess());
