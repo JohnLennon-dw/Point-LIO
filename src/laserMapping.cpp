@@ -268,6 +268,21 @@ void set_posestamp(T & out)
     }
 }
 
+// Optional benchmark capture. Record only successful point-time LiDAR updates,
+// at exactly the point where native high-rate odometry would be published.
+static FILE *native_trace = nullptr;
+static void capture_native()
+{
+    if (!native_trace) return;
+    geometry_msgs::Pose pose;
+    set_posestamp(pose);
+    const auto &p = pose.position;
+    const auto &q = pose.orientation;
+    const double row[] = {time_current, p.x, p.y, p.z, q.x, q.y, q.z, q.w};
+    if (std::fwrite(row, sizeof(row), 1, native_trace) != 1)
+        throw std::runtime_error("native odometry capture failed");
+}
+
 void publish_odometry(const ros::Publisher & pubOdomAftMapped)
 {
     odomAftMapped.header.frame_id = "camera_init";
@@ -317,6 +332,10 @@ int main(int argc, char** argv)
 {
     ros::init(argc, argv, "laserMapping");
     ros::NodeHandle nh("~");
+    if (const char *dir = std::getenv("BENCH_OUT")) {
+        native_trace = std::fopen((std::string(dir)+"/native.f64").c_str(), "wbx");
+        if (!native_trace) throw std::runtime_error("cannot create native odometry capture");
+    }
     ros::AsyncSpinner spinner(0);
     spinner.start();
     readParameters(nh);
@@ -707,6 +726,7 @@ int main(int argc, char** argv)
                     }
                     solve_start = omp_get_wtime();
                         
+                    capture_native();
                     if (publish_odometry_without_downsample)
                     {
                         /******* Publish odometry *******/
@@ -900,6 +920,7 @@ int main(int argc, char** argv)
 
                     solve_start = omp_get_wtime();
 
+                    capture_native();
                     if (publish_odometry_without_downsample)
                     {
                         /******* Publish odometry *******/
@@ -1002,6 +1023,10 @@ int main(int argc, char** argv)
             // geoQuat = tf::createQuaternionMsgFromRollPitchYaw
             //                     (euler_cur(0), euler_cur(1), euler_cur(2));
             /******* Publish odometry downsample *******/
+            if (native_trace)
+                std::printf("SCAN %.9f %.9f %d %d %.9f %.9f %.9f\n", Measures.lidar_beg_time,
+                    lidar_end_time, int(feats_down_size), int(effct_feat_num), time_current,
+                    kf_output.x_.vel.norm(), kf_output.x_.ba.norm());
             if (!publish_odometry_without_downsample)
             {
                 publish_odometry(pubOdomAftMapped);
@@ -1069,5 +1094,6 @@ int main(int argc, char** argv)
     }
     fout_out.close();
     fout_imu_pbp.close();
+    if (native_trace) std::fclose(native_trace);
     return 0;
 }
